@@ -40,23 +40,17 @@ public class ColorUtils {
     }
 
     public Color mixColor(final Color color1, final Color color2, final int i, final double offset, final double speed) {
-        double time = System.currentTimeMillis() / 1000.0;
-        double angle = time * speed;
+        double percent = (Math.sin(System.currentTimeMillis() / 1000.0 * speed
+            + i * offset * Math.PI / 180) + 1) / 2;
 
-        double staticOffset = i * offset * (Math.PI / 180);
+        double inverse = 1 - percent;
 
-        double wave = Math.sin(angle + staticOffset);
-
-        final double percent = (wave + 1) / 2;
-
-        final double inverse_percent = 1.0 - percent;
-
-        final int redPart = (int) (color1.getRed() * percent + color2.getRed() * inverse_percent);
-        final int greenPart = (int) (color1.getGreen() * percent + color2.getGreen() * inverse_percent);
-        final int bluePart = (int) (color1.getBlue() * percent + color2.getBlue() * inverse_percent);
-        final int alphaPart = (int) (color1.getAlpha() * percent + color2.getAlpha() * inverse_percent);
-
-        return new Color(redPart, greenPart, bluePart, alphaPart);
+        return new Color(
+            (int) (color1.getRed() * percent + color2.getRed() * inverse),
+            (int) (color1.getGreen() * percent + color2.getGreen() * inverse),
+            (int) (color1.getBlue() * percent + color2.getBlue() * inverse),
+            (int) (color1.getAlpha() * percent + color2.getAlpha() * inverse)
+        );
     }
 
     public void glColor(Color color) {

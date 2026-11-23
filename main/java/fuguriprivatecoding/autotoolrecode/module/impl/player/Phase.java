@@ -35,7 +35,7 @@ public class Phase extends Module {
     private WorldSettings.GameType lastGameType;
 
     @Override
-    public void tick(boolean toggled) {
+    public void onToggle(boolean toggled) {
         if (toggled) {
             if (mc != null && mc.thePlayer != null) {
                 lastGameType = mc.playerController.getCurrentGameType();

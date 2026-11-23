@@ -36,7 +36,7 @@ public class MurderMystery extends Module {
     StopWatch watch = new StopWatch();
 
     @Override
-    public void tick(boolean toggled) {
+    public void onToggle(boolean toggled) {
         if (!toggled) {
             reset();
         }

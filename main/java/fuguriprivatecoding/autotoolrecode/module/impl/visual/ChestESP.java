@@ -27,7 +27,7 @@ public class ChestESP extends Module {
 
     @Override
     public void onEvent(Event event) {
-        if (!Utils.isWorldLoaded()) return;
+        if (!Utils.nullCheck()) return;
         if (event instanceof Render3DEvent) {
             RenderUtils.start3D();
             draw(color.getFadedColor());

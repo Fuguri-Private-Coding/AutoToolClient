@@ -28,7 +28,7 @@ public class AntiFireball extends Module {
     public EntityFireball target;
 
     @Override
-    public void tick(boolean toggled) {
+    public void onToggle(boolean toggled) {
         if (!toggled) {
             target = null;
         }

@@ -34,7 +34,7 @@ public class Trajectory extends Module {
     Color fadeColor;
 
     @Override
-    public void tick(boolean toggled) {
+    public void onToggle(boolean toggled) {
         if (!toggled) {
             positions.clear();
         }

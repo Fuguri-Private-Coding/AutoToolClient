@@ -50,7 +50,7 @@ public class AutoRegister extends Module {
     }
 
     private boolean handleMessage(String message) {
-        return message.contains("reg") || (autoLogin.isToggled() && message.contains("login"));
+        return message.contains("/") && (message.contains("reg") || (autoLogin.isToggled() && message.contains("login")));
     }
 
     private void setMessage(String message) {

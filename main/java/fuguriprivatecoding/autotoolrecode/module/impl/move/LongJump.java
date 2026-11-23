@@ -48,7 +48,7 @@ public class LongJump extends Module {
     }
 
     @Override
-    public void tick(boolean toggled) {
+    public void onToggle(boolean toggled) {
         if (currentLongJumpMode != null) {
             currentLongJumpMode.tick(this, toggled);
         }

@@ -52,7 +52,7 @@ public class Speed extends Module {
     }
 
     @Override
-    public void tick(boolean toggled) {
+    public void onToggle(boolean toggled) {
         if (toggled) {
             if (currentSpeedMode != null) {
                 currentSpeedMode.onEnable(this);

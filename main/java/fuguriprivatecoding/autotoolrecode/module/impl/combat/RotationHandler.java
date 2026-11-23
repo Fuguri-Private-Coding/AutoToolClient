@@ -49,6 +49,6 @@ public class RotationHandler extends Module {
 
     @Override
     public boolean shouldListenEvents() {
-        return Utils.isWorldLoaded();
+        return Utils.nullCheck();
     }
 }

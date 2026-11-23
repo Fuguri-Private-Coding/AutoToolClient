@@ -4,8 +4,6 @@ import fuguriprivatecoding.autotoolrecode.event.Event;
 import fuguriprivatecoding.autotoolrecode.event.EventListener;
 import fuguriprivatecoding.autotoolrecode.event.events.world.PacketEvent;
 import fuguriprivatecoding.autotoolrecode.event.events.world.TickEvent;
-import fuguriprivatecoding.autotoolrecode.module.Modules;
-import fuguriprivatecoding.autotoolrecode.module.impl.connect.BackTrack;
 import fuguriprivatecoding.autotoolrecode.utils.Utils;
 import fuguriprivatecoding.autotoolrecode.utils.interfaces.Imports;
 import lombok.Getter;
@@ -15,6 +13,7 @@ import net.minecraft.network.Packet;
 import net.minecraft.network.play.server.S0CPacketSpawnPlayer;
 import net.minecraft.network.play.server.S14PacketEntity;
 import net.minecraft.network.play.server.S18PacketEntityTeleport;
+import net.minecraft.util.MathHelper;
 
 public class PositionResolverComponent implements Imports, EventListener {
 
@@ -30,52 +29,68 @@ public class PositionResolverComponent implements Imports, EventListener {
         if (event instanceof PacketEvent e) {
             Packet<?> packet = e.getPacket();
 
-            if (packet instanceof S14PacketEntity s14 && s14.getEntity(mc.theWorld) instanceof EntityLivingBase entityLivingBase) {
-                entityLivingBase.nx += s14.getPositionX() / 32.0;
-                entityLivingBase.ny += s14.getPositionY() / 32.0;
-                entityLivingBase.nz += s14.getPositionZ() / 32.0;
-                entityLivingBase.posRotIncrements = 3;
-            }
+            switch (packet) {
+                case S0CPacketSpawnPlayer s0c when mc.theWorld.getEntityByID(s0c.getEntityID()) instanceof EntityLivingBase entity -> {
+                    entity.realPosX = s0c.getX() / 32d;
+                    entity.realPosY = s0c.getY() / 32d;
+                    entity.realPosZ = s0c.getZ() / 32d;
+                    entity.realRotYaw = (s0c.getYaw() * 360) / 256d;
+                    entity.realRotPitch = (s0c.getPitch() * 360) / 256d;
+                    entity.newPosRotationIncrements$tracker = 1;
+                }
 
-            if (packet instanceof S18PacketEntityTeleport s18 && mc.theWorld.getEntityByID(s18.getEntityId()) instanceof EntityLivingBase entityLivingBase) {
-                entityLivingBase.nx = s18.getX() / 32.0;
-                entityLivingBase.ny = s18.getY() / 32.0;
-                entityLivingBase.nz = s18.getZ() / 32.0;
-                entityLivingBase.posRotIncrements = 3;
-            }
+                case S18PacketEntityTeleport s18 when mc.theWorld.getEntityByID(s18.getEntityId()) instanceof EntityLivingBase entity -> {
+                    double x = s18.getX() / 32d;
+                    double y = s18.getY() / 32d;
+                    double z = s18.getZ() / 32d;
+                    float yaw = (s18.getYaw() * 360) / 256f;
+                    float pitch = (s18.getPitch() * 360) / 256f;
 
-            if (packet instanceof S0CPacketSpawnPlayer s0c && mc.theWorld.getEntityByID(s0c.getEntityID()) instanceof EntityLivingBase entityLivingBase) {
-                entityLivingBase.nx = s0c.getX() / 32.0;
-                entityLivingBase.ny = s0c.getY() / 32.0;
-                entityLivingBase.nz = s0c.getZ() / 32.0;
-                entityLivingBase.lrx = s0c.getX() / 32.0;
-                entityLivingBase.lry = s0c.getY() / 32.0;
-                entityLivingBase.lrz = s0c.getZ() / 32.0;
-                entityLivingBase.rx = s0c.getX() / 32.0;
-                entityLivingBase.ry = s0c.getY() / 32.0;
-                entityLivingBase.rz = s0c.getZ() / 32.0;
-                entityLivingBase.posRotIncrements = 1;
+                    if (Math.abs(entity.posX - x) < 0.03125D && Math.abs(entity.posY - y) < 0.015625D && Math.abs(entity.posZ - z) < 0.03125D) {
+                        entity.newPosX$tracker = entity.posX;
+                        entity.newPosY$tracker = entity.posY;
+                        entity.newPosZ$tracker = entity.posZ;
+                    } else {
+                        entity.newPosX$tracker = x;
+                        entity.newPosY$tracker = y;
+                        entity.newPosZ$tracker = z;
+                    }
+
+                    entity.newRotationYaw$tracker = yaw;
+                    entity.newRotationPitch$tracker = pitch;
+                    entity.newPosRotationIncrements$tracker = 3;
+                }
+
+                case S14PacketEntity s14 when s14.getEntity(mc.theWorld) instanceof EntityLivingBase entity -> {
+                    entity.newPosX$tracker += s14.getPositionX() / 32d;
+                    entity.newPosY$tracker += s14.getPositionY() / 32d;
+                    entity.newPosZ$tracker += s14.getPositionZ() / 32d;
+                    entity.newRotationYaw$tracker = s14.changedRotation() ? (s14.getYaw() * 360) / 256f : entity.rotationYaw;
+                    entity.newRotationPitch$tracker = s14.changedRotation() ? (s14.getPitch() * 360) / 256f : entity.rotationPitch;
+                    entity.newPosRotationIncrements$tracker = 3;
+                }
+                default -> {}
             }
         }
 
         if (event instanceof TickEvent) {
             for (Entity entity : mc.theWorld.loadedEntityList) {
-                if (entity instanceof EntityLivingBase target) {
-                    target.lrx = target.rx;
-                    target.lry = target.ry;
-                    target.lrz = target.rz;
+                if (!(entity instanceof EntityLivingBase entityLivingBase))
+                    continue;
 
-                    if (target.posRotIncrements > 0) {
-                        double d0 = target.rx + (target.nx - target.rx) / target.posRotIncrements;
-                        double d1 = target.ry + (target.ny - target.ry) / target.posRotIncrements;
-                        double d2 = target.rz + (target.nz - target.rz) / target.posRotIncrements;
+                entityLivingBase.lastTickRealPosX = entityLivingBase.realPosX;
+                entityLivingBase.lastTickRealPosY = entityLivingBase.realPosY;
+                entityLivingBase.lastTickRealPosZ = entityLivingBase.realPosZ;
+                entityLivingBase.lastTickRealRotYaw = entityLivingBase.realRotYaw;
+                entityLivingBase.lastTickRealRotPitch = entityLivingBase.realRotPitch;
 
-                        target.rx = d0;
-                        target.ry = d1;
-                        target.rz = d2;
-
-                        --target.posRotIncrements;
-                    }
+                if (entityLivingBase.newPosRotationIncrements$tracker > 0) {
+                    entityLivingBase.realPosX += (entityLivingBase.newPosX$tracker - entityLivingBase.realPosX) / entityLivingBase.newPosRotationIncrements$tracker;
+                    entityLivingBase.realPosY += (entityLivingBase.newPosY$tracker - entityLivingBase.realPosY) / entityLivingBase.newPosRotationIncrements$tracker;
+                    entityLivingBase.realPosZ += (entityLivingBase.newPosZ$tracker - entityLivingBase.realPosZ) / entityLivingBase.newPosRotationIncrements$tracker;
+                    entityLivingBase.realRotYaw += MathHelper.wrapDegree(entityLivingBase.newRotationYaw$tracker - entityLivingBase.realRotYaw) / entityLivingBase.newPosRotationIncrements$tracker;
+                    entityLivingBase.realRotPitch += (entityLivingBase.newRotationPitch$tracker - entityLivingBase.realRotPitch) / entityLivingBase.newPosRotationIncrements$tracker;
+                    --entityLivingBase.newPosRotationIncrements$tracker;
                 }
             }
         }
@@ -83,6 +98,6 @@ public class PositionResolverComponent implements Imports, EventListener {
 
     @Override
     public boolean shouldListenEvents() {
-        return Utils.isWorldLoaded() && Modules.getInstance().getModule(BackTrack.class).isToggled();
+        return Utils.nullCheck();
     }
 }

@@ -1,6 +1,5 @@
 package fuguriprivatecoding.autotoolrecode.utils.render.font;
 
-import fuguriprivatecoding.autotoolrecode.module.Modules;
 import fuguriprivatecoding.autotoolrecode.utils.interfaces.Imports;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.texture.DynamicTexture;

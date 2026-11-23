@@ -67,6 +67,10 @@ public class RayCastUtils implements Imports {
         return null;
     }
 
+    public static RayTrace rayCast(final double entityRange, final double blockRange, Rot rotation) {
+        return rayCast(mc.thePlayer.getPositionEyes(1f), entityRange, blockRange, rotation);
+    }
+
     public static RayTrace rayCast(Vec3 eyesPosition, final double entityRange, final double blockRange, Rot rotation) {
         return rayCast(eyesPosition, entityRange, blockRange, rotation, 1.0f);
     }
@@ -91,9 +95,9 @@ public class RayCastUtils implements Imports {
         final Vec3 vector = eyesPosition.addVector(entityLook.xCoord * entityBlockReach, entityLook.yCoord * entityBlockReach, entityLook.zCoord * entityBlockReach);
 
         final List<Entity> entityList = mc.theWorld.getEntitiesInAABBexcluding(
-                renderViewEntity,
-                renderViewEntity.getEntityBoundingBox().addCoord(entityLook.xCoord * entityBlockReach, entityLook.yCoord * entityBlockReach, entityLook.zCoord * entityBlockReach).expand(1d, 1d, 1d),
-                Predicates.and(EntitySelectors.NOT_SPECTATING, Entity :: canBeCollidedWith)
+            renderViewEntity,
+            renderViewEntity.getEntityBoundingBox().addCoord(entityLook.xCoord * entityBlockReach, entityLook.yCoord * entityBlockReach, entityLook.zCoord * entityBlockReach).expand(1d, 1d, 1d),
+            Predicates.and(EntitySelectors.NOT_SPECTATING, Entity :: canBeCollidedWith)
         );
 
         Entity pointedEntity = null;
@@ -131,7 +135,6 @@ public class RayCastUtils implements Imports {
             }
         }
 
-
         if (pointedEntity != null && (entityBlockReach < entityRange || mouse == null)) {
             mouse = new RayTrace(pointedEntity, hittingVector);
         }
@@ -143,16 +146,13 @@ public class RayCastUtils implements Imports {
         return mouse;
     }
 
-    public static RayTrace rayCast(final double entityRange, final double blockRange, Rot rotation) {
-        return rayCast(mc.thePlayer.getPositionEyes(1f), entityRange, blockRange, rotation);
-    }
 
     public static RayTrace rayCast(final Rot rotation, final double range) {
-        return rayCast(rotation.getVec2f(), range, 0, mc.thePlayer);
+        return rayCast(rotation.toVec2f(), range, 0, mc.thePlayer);
     }
 
     public static RayTrace rayCast(final Rot rotation, final double range, final float expand) {
-        return rayCast(rotation.getVec2f(), range, expand, mc.thePlayer);
+        return rayCast(rotation.toVec2f(), range, expand, mc.thePlayer);
     }
 
     public static RayTrace rayCast(final Vector2f rotation, final double range, final float expand, Entity entity) {

@@ -94,6 +94,7 @@ public class Client implements Imports {
         Fonts.init();
         fuguriprivatecoding.autotoolrecode.utils.render.shader.impl.msdf.Fonts.init();
 
+        PositionResolverComponent.getInstance().init();
         KeyCaller.getInstance().init();
         Modules.getInstance().init();
 
@@ -103,7 +104,6 @@ public class Client implements Imports {
         NameGenerator.init("names.txt");
 
         Commands.init();
-        PositionResolverComponent.getInstance().init();
 		Clicks.getInstance().init();
         Player.getInstance().init();
 

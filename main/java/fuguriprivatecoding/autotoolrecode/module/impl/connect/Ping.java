@@ -14,8 +14,6 @@ import fuguriprivatecoding.autotoolrecode.module.Modules;
 import fuguriprivatecoding.autotoolrecode.module.impl.player.Scaffold;
 import fuguriprivatecoding.autotoolrecode.setting.impl.*;
 import fuguriprivatecoding.autotoolrecode.utils.packet.PacketUtils;
-import fuguriprivatecoding.autotoolrecode.utils.packet.PacketWithTime;
-import fuguriprivatecoding.autotoolrecode.utils.packet.VecWithTime;
 import fuguriprivatecoding.autotoolrecode.utils.player.distance.DistanceUtils;
 import fuguriprivatecoding.autotoolrecode.utils.render.RenderUtils;
 import fuguriprivatecoding.autotoolrecode.utils.render.shader.impl.BloomUtils;
@@ -23,6 +21,7 @@ import fuguriprivatecoding.autotoolrecode.utils.rotation.RotUtils;
 import fuguriprivatecoding.autotoolrecode.utils.target.TargetFinder;
 import fuguriprivatecoding.autotoolrecode.utils.target.TargetStorage;
 import fuguriprivatecoding.autotoolrecode.utils.time.StopWatch;
+import fuguriprivatecoding.autotoolrecode.utils.time.TimedVar;
 import net.minecraft.client.gui.inventory.GuiChest;
 import net.minecraft.client.gui.inventory.GuiInventory;
 import net.minecraft.client.renderer.entity.RenderManager;
@@ -39,7 +38,6 @@ import net.minecraft.util.Vec3;
 
 import java.util.Comparator;
 import java.util.List;
-import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.BooleanSupplier;
 
@@ -48,15 +46,10 @@ public class Ping extends Module {
 
     final DoubleSlider delay = new DoubleSlider("Delay", this, 0,1000,200,1);
 
-    final Mode delayIncreaseType = new Mode("DelayIncreaseType", this)
-            .addModes("Smooth", "Instant").setMode("Smooth");
-
-    final DoubleSlider addingDelayPerTick = new DoubleSlider("AddingDelayPerTick", this, () -> delayIncreaseType.is("Smooth"), 0,100,100,1);
-
     private final MultiMode actions = new MultiMode("ActionsToReset", this)
         .addModes(
                 "Attack", "SelfHurtTime", "Velocity", "Flag", "UsingItem", "UsingRod", "UsingPearl",
-                "PlaceBlock", "ClickWindow", "Scaffold", "OpenedGui", "Distance"
+                "PlaceBlock", "ClickWindow", "Scaffold", "OpenedGui", "Distance", "ChatMessage", "ChangeWorld"
         );
 
     final FloatSetting distanceToReset = new FloatSetting("DistanceToReset", this, () -> actions.get("Distance"), 2.5f, 6f,3f,0.01f);
@@ -73,6 +66,8 @@ public class Ping extends Module {
     final IntegerSetting clickWindowDelay = new IntegerSetting("ClickWindowDelay", this, () -> actions.get("ClickWindow"),0, 1000, 0);
     final IntegerSetting scaffoldDelay = new IntegerSetting("ScaffoldDelay", this, () -> actions.get("Scaffold"),0, 1000, 0);
     final IntegerSetting openedGuiDelay = new IntegerSetting("OpenedGuiDelay", this, () -> actions.get("OpenedGui"),0, 1000, 0);
+    final IntegerSetting chatMessageDelay = new IntegerSetting("ChatMessageDelay", this, () -> actions.get("ChatMessage"),0, 1000, 0);
+    final IntegerSetting changeWorldDelay = new IntegerSetting("ChangeWorldDelay", this, () -> actions.get("ChangeWorld"),0, 1000, 0);
 
     private final Mode renderModes = new Mode("RenderMode", this)
             .addModes("Player", "HitBox", "OFF")
@@ -92,17 +87,17 @@ public class Ping extends Module {
     private int lastMinDelay = 0;
     private int lastMaxDelay = 0;
 
-    private static final ConcurrentLinkedQueue<PacketWithTime> buffer = new ConcurrentLinkedQueue<>();
-    private final List<VecWithTime> posBuffer = new CopyOnWriteArrayList<>();
+    private final List<TimedVar<Packet<?>>> packetBuffer = new CopyOnWriteArrayList<>();
+    private final List<TimedVar<Vec3>> posBuffer = new CopyOnWriteArrayList<>();
 
     Vec3 lastPos, currentPos;
 
     StopWatch delayTimer = new StopWatch();
 
     @Override
-    public void tick(boolean toggled) {
+    public void onToggle(boolean toggled) {
         if (!toggled) {
-            resetAllPackets();
+            handle(true);
         }
     }
 
@@ -110,47 +105,27 @@ public class Ping extends Module {
     public void onEvent(Event event) {
         if (mc.thePlayer == null || mc.theWorld == null || mc.isIntegratedServerRunning()) return;
         switch (event) {
-            case WorldChangeEvent _ -> reset(3000);
+            case WorldChangeEvent _ when actions.get("ChangeWorld") -> reset(changeWorldDelay.getValue());
 
             case PacketEvent e -> {
                 if (!delayTimer.reachedMS(resetDelay)) {
-                    resetAllPackets();
+                    handle(true);
                     break;
                 }
 
-                Packet packet = e.getPacket();
-
-                switch (packet) {
-                    case C01PacketChatMessage _ ->
-                        reset(50);
-
-                    case C0EPacketClickWindow _ when actions.get("ClickWindow") ->
-                        reset(clickWindowDelay.getValue());
-
-                    case S08PacketPlayerPosLook _ when actions.get("Flag") ->
-                        reset(flagDelay.getValue());
-
-                    case C08PacketPlayerBlockPlacement c08 -> onItemUse(c08.getStack());
-
-                    case C02PacketUseEntity c02 when actions.get("Attack") && c02.getAction() == C02PacketUseEntity.Action.ATTACK ->
-                        reset(attackDelay.getValue());
-
-                    case S12PacketEntityVelocity s12 when actions.get("Velocity") && s12.getId() == mc.thePlayer.getEntityId() ->
-                        reset(velocityDelay.getValue());
-
-                    default -> {}
-                }
+                Packet<?> packet = e.getPacket();
+                onPacketReset(packet);
 
                 if (e.getDirection() == PacketDirection.OUTGOING) {
                     e.cancel();
-                    buffer.add(new PacketWithTime(packet, System.currentTimeMillis()));
+                    packetBuffer.add(new TimedVar<>(packet, System.currentTimeMillis()));
                     if (packet instanceof C03PacketPlayer c03 && c03.isMoving()) {
-                        posBuffer.add(new VecWithTime(c03.getPosVec(), System.currentTimeMillis()));
+                        posBuffer.add(new TimedVar<>(c03.getPosVec(), System.currentTimeMillis()));
                     }
                 }
             }
 
-            case RunGameLoopEvent _ -> handlePackets();
+            case RunGameLoopEvent _ -> handle(false);
 
             case TickEvent _ -> {
                 if ((mc.currentScreen instanceof GuiInventory || mc.currentScreen instanceof GuiChest) && actions.get("OpenedGui"))
@@ -165,22 +140,18 @@ public class Ping extends Module {
                 if (actions.get("UsingItem") && mc.thePlayer.isUsingItem())
                     reset(usingItemDelay.getValue());
 
-                handleSmoothDelay();
-
-                if (delayIncreaseType.is("Instant")) {
-                    boolean reset = false;
-                    if (delay.getMaxValue() != lastMaxDelay) {
-                        lastMaxDelay = (int) delay.getMaxValue();
-                        reset = true;
-                    }
-
-                    if (delay.getMinValue() != lastMinDelay) {
-                        lastMinDelay = (int) delay.getMinValue();
-                        reset = true;
-                    }
-
-                    if (reset) reset(0);
+                boolean resetUpdateDelay = false;
+                if (delay.getMaxValue() != lastMaxDelay) {
+                    lastMaxDelay = (int) delay.getMaxValue();
+                    resetUpdateDelay = true;
                 }
+
+                if (delay.getMinValue() != lastMinDelay) {
+                    lastMinDelay = (int) delay.getMinValue();
+                    resetUpdateDelay = true;
+                }
+
+                if (resetUpdateDelay) reset(100);
 
                 if (actions.get("Distance")) {
                     List<EntityLivingBase> targets = TargetFinder.findTarget(8f, true, false, false, false);
@@ -202,11 +173,15 @@ public class Ping extends Module {
                 }
 
                 lastPos = currentPos;
-                currentPos = posBuffer.isEmpty() ? mc.thePlayer.getPositionVector() : posBuffer.getFirst().pos();
+                currentPos = posBuffer.isEmpty() ? mc.thePlayer.getPositionVector() : posBuffer.getFirst().getVar();
             }
 
-            case Render3DEvent _ when !(mc.gameSettings.thirdPersonView == 0 || !delayTimer.reachedMS(resetDelay) || lastPos == null || currentPos == null || renderModes.getMode().equalsIgnoreCase("OFF")) -> {
-                Vec3 pos = RenderUtils.getAbsoluteSmoothPos(lastPos, currentPos).subtract(RenderManager.getRenderPosition());
+            case Render3DEvent _ when !renderModes.is("OFF") -> {
+                if (mc.gameSettings.thirdPersonView == 0 || lastPos == null || currentPos == null) {
+                    return;
+                }
+
+                Vec3 pos = RenderUtils.getSmoothPos(lastPos, currentPos).subtract(RenderManager.getRenderPosition());
                 switch (renderModes.getMode()) {
                     case "HitBox" -> {
                         RenderUtils.start3D();
@@ -235,58 +210,59 @@ public class Ping extends Module {
         }
     }
 
+    private void onPacketReset(Packet<?> packet) {
+        switch (packet) {
+            case C01PacketChatMessage _ when actions.get("ChatMessage") ->
+                reset(chatMessageDelay.getValue());
+
+            case C0EPacketClickWindow _ when actions.get("ClickWindow") ->
+                reset(clickWindowDelay.getValue());
+
+            case S08PacketPlayerPosLook _ when actions.get("Flag") ->
+                reset(flagDelay.getValue());
+
+            case C08PacketPlayerBlockPlacement c08 -> onItemUse(c08.getStack());
+
+            case C02PacketUseEntity c02 when actions.get("Attack") && c02.getAction() == C02PacketUseEntity.Action.ATTACK ->
+                reset(attackDelay.getValue());
+
+            case S12PacketEntityVelocity s12 when actions.get("Velocity") && s12.getId() == mc.thePlayer.getEntityId() ->
+                reset(velocityDelay.getValue());
+
+            default -> {}
+        }
+    }
+
     private void onItemUse(ItemStack stack) {
         switch (stack.getItem()) {
             case ItemFishingRod _ when actions.get("UsingRod") -> reset(usingRodDelay.getValue());
             case ItemEnderPearl _ when actions.get("UsingPearl") -> reset(usingPearlDelay.getValue());
             default -> {
-                if (actions.get("PlaceBlock")) {
+                if (actions.get("PlaceBlock"))
                     reset(placeBlockDelay.getValue());
-                }
             }
         }
     }
 
-    private void handlePackets() {
-        buffer.removeIf(packetWithTime -> {
-            long packetTime = System.currentTimeMillis() - packetWithTime.time();
-            if (packetTime >= currentDelay) {
-                PacketUtils.sendPacket(packetWithTime.packet());
+    private void handle(boolean clear) {
+        if (packetBuffer.isEmpty()) return;
+
+        packetBuffer.removeIf(packet -> {
+            long packetTime = System.currentTimeMillis() - packet.getTime();
+            if (packetTime >= currentDelay || clear) {
+                PacketUtils.sendPacket(packet.getVar());
                 return true;
             }
 
             return false;
         });
-        posBuffer.removeIf(pos -> System.currentTimeMillis() - pos.time() >= currentDelay);
-    }
-
-    private void handleSmoothDelay() {
-        if (delayTimer.reachedMS(resetDelay) &&
-            delayIncreaseType.is("Smooth") &&
-            currentDelay != delay.getMaxValue()) {
-            updateDelay(addingDelayPerTick.getRandomizedIntValue());
-        }
-    }
-
-    private void resetAllPackets() {
-        buffer.forEach(packetWithTime -> PacketUtils.sendPacket(packetWithTime.packet()));
-        buffer.clear();
-        posBuffer.clear();
+        posBuffer.removeIf(pos -> System.currentTimeMillis() - pos.getTime() >= currentDelay || clear);
     }
 
     private void reset(int time) {
-        resetAllPackets();
+        handle(true);
         delayTimer.reset();
         resetDelay = time;
-        if (delayIncreaseType.is("Smooth")) currentDelay = 0;
-        else currentDelay = delay.getRandomizedIntValue();
-    }
-
-    private void updateDelay(int addDelay) {
-        currentDelay = (int) Math.clamp(currentDelay + addDelay, 0, delay.getMaxValue());
-    }
-
-    public static boolean isWorking() {
-        return Modules.getInstance().getModule(Ping.class).isToggled() && !buffer.isEmpty();
+        currentDelay = delay.getRandomizedIntValue();
     }
 }

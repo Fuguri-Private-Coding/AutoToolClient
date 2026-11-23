@@ -5,6 +5,7 @@ import fuguriprivatecoding.autotoolrecode.utils.interfaces.Imports;
 import lombok.experimental.UtilityClass;
 import net.minecraft.block.Block;
 import net.minecraft.client.gui.Gui;
+import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.*;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.client.renderer.entity.RendererLivingEntity;
@@ -13,13 +14,17 @@ import net.minecraft.entity.Entity;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.Vec3;
+import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 import java.awt.*;
+import java.nio.ByteBuffer;
 
 import static org.lwjgl.opengl.GL11.*;
 
 @UtilityClass
 public class RenderUtils implements Imports {
+
+    private final ByteBuffer buffer = BufferUtils.createByteBuffer(4);
 
     public void start3D() {
         GlStateManager.disableTexture2D();
@@ -38,12 +43,55 @@ public class RenderUtils implements Imports {
         GlStateManager.disableBlend();
     }
 
-    public Vec3 getAbsoluteSmoothPos(Vec3 lastPos, Vec3 currentPos) {
-        return getAbsoluteSmoothPos(lastPos, currentPos, mc.timer.renderPartialTicks);
+    public void start2D() {
+        GlStateManager.enableBlend();
+        GlStateManager.blendFunc(770, 771);
+        GlStateManager.disableTexture2D();
+        GlStateManager.disableCull();
+        GlStateManager.disableAlpha();
+        GlStateManager.disableDepth();
     }
 
-    public Vec3 getAbsoluteSmoothPos(Vec3 lastPos, Vec3 currentPos, float partialTicks) {
+    public void stop2D() {
+        GlStateManager.enableDepth();
+        GlStateManager.enableAlpha();
+        GlStateManager.enableCull();
+        GlStateManager.enableTexture2D();
+        GlStateManager.disableBlend();
+        GlStateManager.resetColor();
+    }
+
+    public Vec3 getSmoothPos(Vec3 lastPos, Vec3 currentPos) {
+        return getSmoothPos(lastPos, currentPos, mc.timer.renderPartialTicks);
+    }
+
+    public Vec3 getSmoothPos(Vec3 lastPos, Vec3 currentPos, float partialTicks) {
         return lastPos.add(currentPos.subtract(lastPos).multiple(partialTicks));
+    }
+
+    public Color getPixelColor(ScaledResolution sc, float x, float y) {
+        buffer.clear();
+
+        float scale = sc.getScaleFactor();
+
+        int realX = (int) (x * scale);
+        int realY = (int) (mc.displayHeight - (y * scale));
+
+        GL11.glReadPixels(
+            realX,
+            realY,
+            1,
+            1,
+            GL11.GL_RGBA,
+            GL11.GL_UNSIGNED_BYTE,
+            buffer
+        );
+
+        return new Color(
+            buffer.get(0) & 0xFF,
+            buffer.get(1) & 0xFF,
+            buffer.get(2) & 0xFF
+        );
     }
 
     public void renderBed(final BlockPos[] blockPos, Color color) {
@@ -224,6 +272,16 @@ public class RenderUtils implements Imports {
         GlStateManager.resetColor();
     }
 
+    public void startPlayer() {
+        mc.entityRenderer.enableLightmap();
+        RenderHelper.enableStandardItemLighting();
+    }
+
+    public void stopPlayer() {
+        mc.entityRenderer.disableLightmap();
+        RenderHelper.disableStandardItemLighting();
+    }
+
     public void renderPlayer(Entity target, Vec3 pos, float rotationYawHead, float partialTicks, Color color) {
         RendererLivingEntity.setShaderBrightness(color);
         renderPlayer(target, pos, rotationYawHead, partialTicks);
@@ -236,18 +294,8 @@ public class RenderUtils implements Imports {
         stopPlayer();
     }
 
-    public void startPlayer() {
-        mc.entityRenderer.enableLightmap();
-        RenderHelper.enableStandardItemLighting();
-    }
-
     public void drawPlayerModel(Entity target, Vec3 pos, float rotationYawHead, float partialTicks) {
         mc.getRenderManager().doRenderEntity(target, pos.xCoord, pos.yCoord, pos.zCoord, rotationYawHead, partialTicks, true);
-    }
-
-    public void stopPlayer() {
-        mc.entityRenderer.disableLightmap();
-        RenderHelper.disableStandardItemLighting();
     }
 
     public void renderHitBox(AxisAlignedBB bb, float lineWidth) {
@@ -301,24 +349,6 @@ public class RenderUtils implements Imports {
 
         glEnd();
         glLineWidth(1f);
-    }
-
-    public void start2D() {
-        GlStateManager.enableBlend();
-        GlStateManager.blendFunc(770, 771);
-        GlStateManager.disableTexture2D();
-        GlStateManager.disableCull();
-        GlStateManager.disableAlpha();
-        GlStateManager.disableDepth();
-    }
-
-    public void stop2D() {
-        GlStateManager.enableDepth();
-        GlStateManager.enableAlpha();
-        GlStateManager.enableCull();
-        GlStateManager.enableTexture2D();
-        GlStateManager.disableBlend();
-        GlStateManager.resetColor();
     }
 
     public void drawMixedRoundedRect(double x, double y, double width, double height, double radius, Color color1, Color color2, float speed) {

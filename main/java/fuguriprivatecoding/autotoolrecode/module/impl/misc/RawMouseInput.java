@@ -20,7 +20,7 @@ public class RawMouseInput extends Module {
     public static MouseThread thread;
 
     @Override
-    public void tick(boolean toggled) {
+    public void onToggle(boolean toggled) {
         if (toggled) {
             if (!initialised) {
                 initialised = true;

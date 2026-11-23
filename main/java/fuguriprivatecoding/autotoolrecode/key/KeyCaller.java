@@ -36,7 +36,7 @@ public class KeyCaller implements Imports, EventListener {
 
     @Override
     public boolean shouldListenEvents() {
-        return Utils.isWorldLoaded();
+        return Utils.nullCheck();
     }
 
     void register(KeyListener listener) {

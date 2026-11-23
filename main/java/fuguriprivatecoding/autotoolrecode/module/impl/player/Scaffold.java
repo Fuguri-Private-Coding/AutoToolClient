@@ -117,7 +117,7 @@ public class Scaffold extends Module {
     private float yawOffsetValue = 45f;
 
     @Override
-    public void tick(boolean toggled) {
+    public void onToggle(boolean toggled) {
         if (toggled) {
             yawOffsetValue = (float) yawOffset.getRandomizedDoubleValue();
         } else {

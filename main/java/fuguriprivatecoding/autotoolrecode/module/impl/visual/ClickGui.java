@@ -33,7 +33,7 @@ public class ClickGui extends Module {
     }
 
 	@Override
-	public void tick(boolean toggled) {
+	public void onToggle(boolean toggled) {
 		if (toggled) {
 			mc.displayGuiScreen(ClickScreen.INST);
 			toggle();

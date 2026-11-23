@@ -17,7 +17,7 @@ public class FullBright extends Module {
             .setMode("NightVision");
 
     @Override
-    public void tick(boolean toggled) {
+    public void onToggle(boolean toggled) {
         if (!toggled) {
             if (mc.thePlayer.isPotionActive(Potion.nightVision)) {
                 mc.thePlayer.removePotionEffect(Potion.nightVision.id);

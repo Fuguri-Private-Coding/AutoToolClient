@@ -7,10 +7,12 @@ import fuguriprivatecoding.autotoolrecode.module.Module;
 import fuguriprivatecoding.autotoolrecode.module.ModuleInfo;
 import fuguriprivatecoding.autotoolrecode.module.impl.visual.dynamicisland.IslandComponent;
 import fuguriprivatecoding.autotoolrecode.module.impl.visual.dynamicisland.IslandContext;
-import fuguriprivatecoding.autotoolrecode.module.impl.visual.dynamicisland.impl.*;
+import fuguriprivatecoding.autotoolrecode.module.impl.visual.dynamicisland.impl.DefaultIsland;
+import fuguriprivatecoding.autotoolrecode.module.impl.visual.dynamicisland.impl.DescriptionIsland;
+import fuguriprivatecoding.autotoolrecode.module.impl.visual.dynamicisland.impl.MediaIsland;
+import fuguriprivatecoding.autotoolrecode.module.impl.visual.dynamicisland.impl.NotificationIsland;
 import fuguriprivatecoding.autotoolrecode.setting.impl.CheckBox;
 import fuguriprivatecoding.autotoolrecode.setting.impl.ColorSetting;
-import fuguriprivatecoding.autotoolrecode.utils.Utils;
 import fuguriprivatecoding.autotoolrecode.utils.animation.Easing;
 import fuguriprivatecoding.autotoolrecode.utils.animation.EasingAnimation;
 import fuguriprivatecoding.autotoolrecode.utils.gui.GuiUtils;
@@ -236,7 +238,7 @@ public class DynamicIsland extends Module {
         StencilUtils.endWriteTexture();
         GL11.glPopMatrix();
 
-        Color backColor = Utils.getPixelColor(ScaleUtils.getScaledResolution(), timeX, timeY);
+        Color backColor = RenderUtils.getPixelColor(ScaleUtils.getScaledResolution(), timeX, timeY);
         float backBrightness = (backColor.getRed() * 0.299f + backColor.getGreen() * 0.587f + backColor.getBlue() * 0.114f) / 255f;
 
         textFadeAnimation.setEnd(backBrightness > 0.7f);

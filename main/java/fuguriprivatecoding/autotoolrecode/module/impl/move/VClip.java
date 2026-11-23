@@ -22,7 +22,7 @@ public class VClip extends Module {
     private int remainingTime = 6000;
 
     @Override
-    public void tick(boolean toggled) {
+    public void onToggle(boolean toggled) {
         if (toggled) {
             remainingTime = 6000;
             if (!isNearBars()) {

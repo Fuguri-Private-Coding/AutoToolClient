@@ -1,11 +1,12 @@
 package net.minecraft.network.play.server;
 
-import java.io.IOException;
 import net.minecraft.entity.Entity;
 import net.minecraft.network.Packet;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.network.play.INetHandlerPlayClient;
 import net.minecraft.world.World;
+
+import java.io.IOException;
 
 public class S14PacketEntity implements Packet<INetHandlerPlayClient>
 {
@@ -64,17 +65,17 @@ public class S14PacketEntity implements Packet<INetHandlerPlayClient>
         return this.posZ;
     }
 
-    public byte func_149066_f()
+    public byte getYaw()
     {
         return this.yaw;
     }
 
-    public byte func_149063_g()
+    public byte getPitch()
     {
         return this.pitch;
     }
 
-    public boolean func_149060_h()
+    public boolean changedRotation()
     {
         return this.field_149069_g;
     }

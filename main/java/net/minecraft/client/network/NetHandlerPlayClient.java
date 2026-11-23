@@ -344,8 +344,8 @@ public class NetHandlerPlayClient implements INetHandlerPlayClient {
             double d0 = (double) entity.serverPosX / 32.0D;
             double d1 = (double) entity.serverPosY / 32.0D;
             double d2 = (double) entity.serverPosZ / 32.0D;
-            float f = packetIn.func_149060_h() ? (float) (packetIn.func_149066_f() * 360) / 256.0F : entity.rotationYaw;
-            float f1 = packetIn.func_149060_h() ? (float) (packetIn.func_149063_g() * 360) / 256.0F : entity.rotationPitch;
+            float f = packetIn.changedRotation() ? (float) (packetIn.getYaw() * 360) / 256.0F : entity.rotationYaw;
+            float f1 = packetIn.changedRotation() ? (float) (packetIn.getPitch() * 360) / 256.0F : entity.rotationPitch;
             entity.setPositionAndRotation2(d0, d1, d2, f, f1, 3, false);
             entity.onGround = packetIn.getOnGround();
         }

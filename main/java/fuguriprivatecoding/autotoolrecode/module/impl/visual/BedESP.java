@@ -36,7 +36,7 @@ public class BedESP extends Module {
     private BedThread thread;
 
     @Override
-    public void tick(boolean toggled) {
+    public void onToggle(boolean toggled) {
         if (toggled) {
             running = true;
 
@@ -96,7 +96,7 @@ public class BedESP extends Module {
         @Override
         public void run() {
             while (running && !isInterrupted()) {
-                if (Utils.isWorldLoaded()) {
+                if (Utils.nullCheck()) {
                     List<BlockPos[]> foundBeds = new ArrayList<>();
 
                     int rangeValue = range.getValue();

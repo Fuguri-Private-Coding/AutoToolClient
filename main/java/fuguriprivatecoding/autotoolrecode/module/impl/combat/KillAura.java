@@ -116,7 +116,7 @@ public class KillAura extends Module {
     private Rot lastDelta = new Rot();
 
     @Override
-    public void tick(boolean toggled) {
+    public void onToggle(boolean toggled) {
         if (!toggled) {
             if (!Modules.getInstance().getModule(Scaffold.class).isToggled()) CameraRot.INST.setWillChange(false);
             TargetStorage.setTarget(null);

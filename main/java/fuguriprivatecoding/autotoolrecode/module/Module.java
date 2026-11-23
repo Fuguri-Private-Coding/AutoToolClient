@@ -61,7 +61,7 @@ public class Module implements Imports, SettingAble, EventListener, KeyListener 
 			playSound(volume);
 		}
 
-        tick(toggled);
+        onToggle(toggled);
 
         arrayListAnim.setEnd(toggled);
         toggleAnimation.setEnd(toggled);
@@ -78,7 +78,7 @@ public class Module implements Imports, SettingAble, EventListener, KeyListener 
         (toggled ? Sounds.getEnableSound() : Sounds.getDisableSound()).playSound(volume);
 	}
 
-	public void tick(boolean toggled) {
+	public void onToggle(boolean toggled) {
 
 	}
 

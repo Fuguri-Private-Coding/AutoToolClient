@@ -25,7 +25,7 @@ public class HighJump extends Module {
     boolean active, falling, moving;
 
     @Override
-    public void tick(boolean toggled) {
+    public void onToggle(boolean toggled) {
         if (toggled) {
             ticksSinceJump = 0;
             active = falling = false;

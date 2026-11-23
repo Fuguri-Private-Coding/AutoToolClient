@@ -4,9 +4,11 @@ import fuguriprivatecoding.autotoolrecode.event.Event;
 import fuguriprivatecoding.autotoolrecode.event.EventListener;
 import fuguriprivatecoding.autotoolrecode.event.events.world.PacketEvent;
 import fuguriprivatecoding.autotoolrecode.event.events.world.TickEvent;
+import fuguriprivatecoding.autotoolrecode.event.events.world.WorldChangeEvent;
 import fuguriprivatecoding.autotoolrecode.utils.Utils;
 import fuguriprivatecoding.autotoolrecode.utils.interfaces.Imports;
 import lombok.Getter;
+import net.minecraft.network.Packet;
 import net.minecraft.network.play.server.S12PacketEntityVelocity;
 
 public class Player implements Imports, EventListener {
@@ -29,11 +31,13 @@ public class Player implements Imports, EventListener {
     @Override
     public void onEvent(Event event) {
         if (mc.thePlayer == null || mc.theWorld == null) return;
-        if (event instanceof TickEvent)
-            tick();
+        if (event instanceof WorldChangeEvent) resetAll();
+        if (event instanceof TickEvent) tick();
 
         if (event instanceof PacketEvent e) {
-            if (e.getPacket() instanceof S12PacketEntityVelocity s12 && s12.getId() == mc.thePlayer.getEntityId()) {
+            Packet<?> packet = e.getPacket();
+
+            if (packet instanceof S12PacketEntityVelocity s12 && s12.getId() == mc.thePlayer.getEntityId()) {
                 velocity = 20;
             }
         }
@@ -41,7 +45,7 @@ public class Player implements Imports, EventListener {
 
     @Override
     public boolean shouldListenEvents() {
-        return Utils.isWorldLoaded();
+        return Utils.nullCheck();
     }
 
     private void tick() {
@@ -66,6 +70,14 @@ public class Player implements Imports, EventListener {
         if (fallDistance > 0) fallDistance--;
         if (velocity > 0) velocity--;
         if (hurtTime > 0) hurtTime--;
+    }
+
+    private void resetAll() {
+        hurtTime = 0;
+        fallDistance = 0;
+        groundTicks = 0;
+        airTicks = 0;
+        velocity = 0;
     }
 
     public boolean isClutch() {

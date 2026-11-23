@@ -107,26 +107,11 @@ public class RotUtils implements Imports {
         };
     }
 
-	public static AxisAlignedBB getEntityExpandedBB(Entity entity) {
-		return entity.getEntityBoundingBox().expand(
-			entity.getCollisionBorderSize(),
-			entity.getCollisionBorderSize(),
-			entity.getCollisionBorderSize()
-		);
-	}
-
-	public static float getFovToEntity(Entity entity) {
-		Vec3 delta = entity.getPositionVector().subtract(mc.thePlayer.getPositionEyes(1.0F));
-		float yaw = (float) (Math.toDegrees(MathHelper.atan2(delta.zCoord, delta.xCoord))) - 90;
-		return Math.abs(MathHelper.wrapDegree(yaw - CameraRot.INST.getYaw()));
-	}
-
 	public static float getFovToEntity(EntityLivingBase entity) {
 		Vec3 delta = entity.getPositionVector().subtract(mc.thePlayer.getPositionEyes(1.0F));
 		float yaw = (float) (Math.toDegrees(MathHelper.atan2(delta.zCoord, delta.xCoord))) - 90;
 		return Math.abs(MathHelper.wrapDegree(yaw - CameraRot.INST.getYaw()));
 	}
-
 
 	public static Rot getPossibleBestRotation(Rot startRot, AxisAlignedBB box) {
         double step = 0.07;

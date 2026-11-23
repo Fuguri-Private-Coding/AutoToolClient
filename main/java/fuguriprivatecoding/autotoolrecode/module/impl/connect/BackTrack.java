@@ -37,10 +37,11 @@ public class BackTrack extends Module {
     final DoubleSlider distance = new DoubleSlider("Distance", this, 0,12,12,0.1f);
     final DoubleSlider delay = new DoubleSlider("Delay", this, 0,5000,200,1);
 
-    final BooleanSupplier constantRandomSupplier = () -> delay.minValue != delay.maxValue;
+    final CheckBox adaptiveDelay = new CheckBox("AdaptiveDelay", this, true);
+
+    final BooleanSupplier constantRandomSupplier = () -> delay.minValue != delay.maxValue && !adaptiveDelay.isToggled();
     final CheckBox constantRandomize = new CheckBox("ConstantDelayRandomize", this, constantRandomSupplier, true);
 
-    final CheckBox adaptiveDelay = new CheckBox("AdaptiveDelay", this, true);
     final FloatSetting threshold = new FloatSetting("Threshold", this, 0, 1, 0, 0.01f);
     final IntegerSetting delayBetweenTicks = new IntegerSetting("DelayBetweenTrack", this, 0, 20, 0) ;
 
@@ -87,19 +88,44 @@ public class BackTrack extends Module {
     public static boolean working;
 
     @Override
-    public void tick(boolean toggled) {
-        if (!toggled) {
-            working = false;
-        }
+    public void onToggle(boolean toggled) {
+        handle(true);
+        target = null;
+        working = false;
     }
 
     @Override
     public void onEvent(Event event) {
+        if (event instanceof TickEvent) {
+            EntityLivingBase needTarget = updateTarget();
+
+            if (target != needTarget) {
+                handle(true);
+                target = needTarget;
+            }
+
+            if (target != null) {
+                if (working) {
+                    if (constantRandomize.isToggled() && constantRandomSupplier.getAsBoolean())
+                        saveDelay = delay.getRandomizedIntValue();
+
+                    if (adaptiveDelay.isToggled()) {
+                        double minDistance = Math.max(this.distance.getMinValue(), 0.001);
+                        double distanceFactor = Math.clamp(DistanceUtils.getDistance(target) / minDistance, 0.0, 1.0);
+
+                        currentDelay -= (long) (saveDelay * (1.0 - distanceFactor));
+                    }
+                } else {
+                    if (delayBetweenBackTracks > 0) delayBetweenBackTracks--;
+                }
+            }
+        }
+
         if (event instanceof PacketEvent e) {
-            Packet packet = e.getPacket();
+            Packet<?> packet = e.getPacket();
 
             if (packet instanceof C02PacketUseEntity c02 && c02.getAction() == C02PacketUseEntity.Action.ATTACK && debug.isToggled() && target != null) {
-                Vec3 targetPosition = target.getNPosition().subtract(target.getPositionVector());
+                Vec3 targetPosition = target.getRealPositionVector().subtract(target.getPositionVector());
                 double distance = DistanceUtils.getDistance(target.getExpandedBoundingBox().offset(targetPosition));
 
                 if (distance > 3)
@@ -129,29 +155,7 @@ public class BackTrack extends Module {
             packetBuffer.add(new TimedVar<>(packet));
         }
 
-        if (event instanceof TickEvent) {
-            if (working) {
-                if (constantRandomize.isToggled() && constantRandomSupplier.getAsBoolean())
-                    saveDelay = delay.getRandomizedIntValue();
-
-                if (adaptiveDelay.isToggled()) {
-                    double minDistanceDelay = DistanceUtils.getDistance(target) / Math.clamp(this.distance.getMinValue(), 0, 3);
-                    double distanceFactor = Math.clamp(minDistanceDelay, 0, 1);
-                    currentDelay -= (long) (saveDelay - (saveDelay * distanceFactor));
-                }
-            } else {
-                if (delayBetweenBackTracks > 0) delayBetweenBackTracks--;
-            }
-        }
-
         if (event instanceof Render3DEvent) {
-            EntityLivingBase needTarget = updateTarget();
-
-            if (target != needTarget) {
-                handle(true);
-                target = needTarget;
-            }
-
             if (delayBetweenBackTracks > 0) {
                 handle(true);
                 return;
@@ -162,7 +166,7 @@ public class BackTrack extends Module {
             if (target == null)
                 return;
 
-            Vec3 realPos = target.getNPosition();
+            Vec3 realPos = target.getRealPositionVector();
 
             AxisAlignedBB realBox = target.getExpandedBoundingBox().offset(realPos.subtract(target.getPositionVector()));
 
@@ -190,17 +194,17 @@ public class BackTrack extends Module {
                 if (renderOnlyIfWorking.isToggled()) return;
             }
 
-            realPos = target.getRealPosition();
+            realPos = target.getRealRenderPosition();
 
             AxisAlignedBB bb = target.getExpandedBoundingBox().offset(realPos.subtract(target.getPositionVector()));
             switch (render.getMode()) {
                 case "Player" -> {
                     if (glow.isToggled()) {
                         BloomUtils.startWrite();
-                        RenderUtils.renderPlayer(target, realPos, target.rotationYawHead, mc.timer.renderPartialTicks, glowColor.getFadedColor());
+                        RenderUtils.renderPlayer(target, realPos, (float) target.realRotYaw, mc.timer.renderPartialTicks, glowColor.getFadedColor());
                         BloomUtils.stopWrite();
                     }
-                    RenderUtils.renderPlayer(target, realPos, target.rotationYawHead, mc.timer.renderPartialTicks);
+                    RenderUtils.renderPlayer(target, realPos, (float) target.realRotYaw, mc.timer.renderPartialTicks);
                 }
 
                 case "Box" -> {
@@ -234,9 +238,7 @@ public class BackTrack extends Module {
         packetBuffer.removeIf(packet -> {
             long packetTime = System.currentTimeMillis() - packet.getTime();
             if (packetTime >= currentDelay || clear) {
-                try {
-                    PacketUtils.receivePacket(packet.getVar());
-                } catch (Exception ignored) {}
+                PacketUtils.receivePacket(packet.getVar());
                 return true;
             }
 
@@ -265,6 +267,6 @@ public class BackTrack extends Module {
 
     public static boolean needCancel(EntityLivingBase target) {
         BackTrack backTrack = Modules.getInstance().getModule(BackTrack.class);
-        return working && backTrack.cancelHitsIfNeed.isToggled() && DistanceUtils.getDistance(target.getNPosition()) > backTrack.distanceToCancelHits.getValue();
+        return working && backTrack.cancelHitsIfNeed.isToggled() && DistanceUtils.getDistance(target.getRealPositionVector()) > backTrack.distanceToCancelHits.getValue();
     }
 }

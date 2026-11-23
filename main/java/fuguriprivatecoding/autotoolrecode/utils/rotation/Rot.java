@@ -11,10 +11,6 @@ import org.joml.Vector2f;
 public class Rot {
 	@Getter float yaw, pitch;
 
-	public Vector2f getVec2f() {
-		return new Vector2f(yaw, pitch);
-	}
-
 	public Rot() {
 		yaw = 0;
 		pitch = 0;
@@ -30,33 +26,18 @@ public class Rot {
 		this.pitch = pitch;
 	}
 
-    public Rot lerp(Rot end, float deltaX, float deltaY) {
-        return new Rot(
-            MathHelper.lerp(deltaX, yaw, end.getYaw()),
-            MathHelper.lerp(deltaY, pitch, end.getPitch())
-        );
+    public Vector2f toVec2f() {
+        return new Vector2f(yaw, pitch);
     }
 
     public Vec3 toPolarVec() {
         return RotUtils.getVectorForRotation(this);
     }
 
-    public Rot lerp(Rot end, float delta) {
-        return lerp(end, delta, delta);
-    }
-
     public Rot deltaTo(Rot end) {
         return new Rot(
             MathHelper.wrapDegree(end.getYaw() - yaw),
             end.getPitch() - pitch
-        );
-    }
-
-    public Rot fixed() {
-        final float gcd = RotUtils.getMouseGCD();
-        return new Rot(
-            (float) MathUtils.round(this.yaw, gcd),
-            (float) MathUtils.round(this.pitch, gcd)
         );
     }
 
@@ -74,25 +55,11 @@ public class Rot {
         );
 	}
 
-    public Rot normalized() {
-        float length = lengthFloat();
-
-        if (length == 0) {
-            return new Rot();
-        }
-
+    public Rot multiplied(float factor) {
         return new Rot(
-            yaw / length,
-            pitch / length
+            yaw * factor,
+            pitch * factor
         );
-    }
-
-    public float lengthFloat() {
-        return (float) Math.hypot(this.yaw, this.pitch);
-    }
-
-    public double lengthDouble() {
-        return Math.hypot(this.yaw, this.pitch);
     }
 
     public Rot multiplied(Rot factor) {
@@ -102,10 +69,10 @@ public class Rot {
         );
     }
 
-    public Rot multiplied(float factor) {
+    public Rot limited(Rot speed) {
         return new Rot(
-            yaw * factor,
-            pitch * factor
+            Math.clamp(yaw, -speed.yaw, speed.yaw),
+            Math.clamp(pitch, -speed.pitch, speed.pitch)
         );
     }
 
@@ -123,15 +90,32 @@ public class Rot {
         );
     }
 
-    public Rot limited(Rot speed) {
+    public Rot lerp(Rot end, float deltaX, float deltaY) {
         return new Rot(
-            Math.clamp(yaw, -speed.yaw, speed.yaw),
-            Math.clamp(pitch, -speed.pitch, speed.pitch)
+            MathHelper.lerp(deltaX, yaw, end.getYaw()),
+            MathHelper.lerp(deltaY, pitch, end.getPitch())
         );
+    }
+
+    public Rot lerp(Rot end, float delta) {
+        return lerp(end, delta, delta);
     }
 
     public Rot limitedLine(Rot speed) {
         return limited(normalized().abs().multiplied(speed));
+    }
+
+    public Rot normalized() {
+        float length = lengthFloat();
+
+        if (length == 0) {
+            return new Rot();
+        }
+
+        return new Rot(
+            yaw / length,
+            pitch / length
+        );
     }
 
     public Rot abs() {
@@ -141,10 +125,26 @@ public class Rot {
         );
     }
 
-	public Rot copy() {
+    public float lengthFloat() {
+        return (float) Math.hypot(this.yaw, this.pitch);
+    }
+
+    public double lengthDouble() {
+        return Math.hypot(this.yaw, this.pitch);
+    }
+
+    public Rot copy() {
 		return new Rot(
 			yaw,
 			Math.clamp(pitch, -90, 90)
 		);
 	}
+
+    public Rot fixed() {
+        final float gcd = RotUtils.getMouseGCD();
+        return new Rot(
+            (float) MathUtils.round(this.yaw, gcd),
+            (float) MathUtils.round(this.pitch, gcd)
+        );
+    }
 }

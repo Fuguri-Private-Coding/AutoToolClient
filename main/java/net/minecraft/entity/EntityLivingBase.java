@@ -3,18 +3,12 @@ package net.minecraft.entity;
 import com.google.common.base.Predicate;
 import com.google.common.base.Predicates;
 import com.google.common.collect.Maps;
-import java.util.Collection;
-import java.util.Iterator;
-import java.util.List;
-import java.util.Map;
-import java.util.Random;
-import java.util.UUID;
-
 import de.florianmichael.vialoadingbase.ViaLoadingBase;
 import fuguriprivatecoding.autotoolrecode.event.events.player.JumpEvent;
 import fuguriprivatecoding.autotoolrecode.module.Modules;
 import fuguriprivatecoding.autotoolrecode.module.impl.visual.Hand;
 import fuguriprivatecoding.autotoolrecode.utils.interfaces.Imports;
+import fuguriprivatecoding.autotoolrecode.utils.render.RenderUtils;
 import lombok.Getter;
 import lombok.Setter;
 import net.minecraft.block.Block;
@@ -24,11 +18,7 @@ import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.enchantment.EnchantmentHelper;
-import net.minecraft.entity.ai.attributes.AttributeModifier;
-import net.minecraft.entity.ai.attributes.BaseAttributeMap;
-import net.minecraft.entity.ai.attributes.IAttribute;
-import net.minecraft.entity.ai.attributes.IAttributeInstance;
-import net.minecraft.entity.ai.attributes.ServersideAttributeMap;
+import net.minecraft.entity.ai.attributes.*;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.item.EntityXPOrb;
 import net.minecraft.entity.passive.EntityWolf;
@@ -39,11 +29,7 @@ import net.minecraft.init.Blocks;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemArmor;
 import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTBase;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.nbt.NBTTagFloat;
-import net.minecraft.nbt.NBTTagList;
-import net.minecraft.nbt.NBTTagShort;
+import net.minecraft.nbt.*;
 import net.minecraft.network.play.server.S04PacketEntityEquipment;
 import net.minecraft.network.play.server.S0BPacketAnimation;
 import net.minecraft.network.play.server.S0DPacketCollectItem;
@@ -54,6 +40,8 @@ import net.minecraft.scoreboard.Team;
 import net.minecraft.util.*;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
+
+import java.util.*;
 
 public abstract class EntityLivingBase extends Entity implements Imports {
     private static final UUID sprintingSpeedBoostModifierUUID = UUID.fromString("662A6B8D-DA3E-4C1C-8813-96EA6097278D");
@@ -104,6 +92,7 @@ public abstract class EntityLivingBase extends Entity implements Imports {
     public float moveStrafing;
     public float moveForward;
     protected float randomYawVelocity;
+
     public int newPosRotationIncrements;
     public double newPosX;
     public double newPosY;
@@ -111,20 +100,33 @@ public abstract class EntityLivingBase extends Entity implements Imports {
     public double newRotationYaw;
     public double newRotationPitch;
 
+    public int newPosRotationIncrements$tracker;
+    public double newPosX$tracker;
+    public double newPosY$tracker;
+    public double newPosZ$tracker;
+    public double newRotationYaw$tracker;
+    public double newRotationPitch$tracker;
+
+    public double realPosX;
+    public double realPosY;
+    public double realPosZ;
+    public double realRotYaw;
+    public double realRotPitch;
+
+    public double lastTickRealPosX;
+    public double lastTickRealPosY;
+    public double lastTickRealPosZ;
+    public double lastTickRealRotYaw;
+    public double lastTickRealRotPitch;
+
     private boolean potionsNeedUpdate = true;
     private EntityLivingBase entityLivingToAttack;
-    @Getter
-    private int revengeTimer;
-    @Getter
-    private EntityLivingBase lastAttacker;
-    @Getter
-    private int lastAttackerTime;
+    @Getter private int revengeTimer;
+    @Getter private EntityLivingBase lastAttacker;
+    @Getter private int lastAttackerTime;
     private float landMovementFactor;
     public int jumpTicks;
-    @Getter
-    private float absorptionAmount;
-    public double nx, ny, nz, rx, ry, rz, lrx, lry, lrz;
-    public int posRotIncrements;
+    @Getter private float absorptionAmount;
 
     public void onKillCommand() {
         this.attackEntityFrom(DamageSource.outOfWorld, Float.MAX_VALUE);
@@ -143,28 +145,20 @@ public abstract class EntityLivingBase extends Entity implements Imports {
         this.stepHeight = 0.6F;
     }
 
-    public Vec3 getNewPosition() {
-        return new Vec3(newPosX, newPosY, newPosZ);
+    public Vec3 getRealPositionVector() {
+        return new Vec3(realPosX, realPosY, realPosZ);
     }
 
-    public Vec3 getNPosition() {
-        return new Vec3(nx, ny, nz);
+    public Vec3 getLastRealPositionVector() {
+        return new Vec3(lastTickRealPosX, lastTickRealPosY, lastTickRealPosZ);
     }
 
     public Vec3 getServerPosition() {
         return new Vec3(serverPosX, serverPosY, serverPosZ);
     }
 
-    public Vec3 getRealPosition() {
-        return new Vec3(
-            lrx + (rx - lrx) * mc.timer.renderPartialTicks - RenderManager.renderPosX,
-            lry + (ry - lry) * mc.timer.renderPartialTicks - RenderManager.renderPosY,
-            lrz + (rz - lrz) * mc.timer.renderPartialTicks - RenderManager.renderPosZ
-        );
-    }
-
-    public Vec3 getPrevPositionVector() {
-        return new Vec3(lastTickPosX, lastTickPosY, lastTickPosZ);
+    public Vec3 getRealRenderPosition() {
+        return RenderUtils.getSmoothPos(getLastRealPositionVector(), getRealPositionVector()).subtract(RenderManager.getRenderPosition());
     }
 
     protected void entityInit() {

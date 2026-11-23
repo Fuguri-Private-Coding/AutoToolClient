@@ -24,7 +24,7 @@ public class AutoTool extends Module {
     StopWatch backSwitchTimer = new StopWatch();
 
     @Override
-    public void tick(boolean toggled) {
+    public void onToggle(boolean toggled) {
         if (!toggled) {
             switchBack();
         }

@@ -65,7 +65,7 @@ public class Clicks implements Imports, EventListener {
 
     @Override
     public boolean shouldListenEvents() {
-        return Utils.isWorldLoaded();
+        return Utils.nullCheck();
     }
 
     public boolean needClick(EntityLivingBase target) {

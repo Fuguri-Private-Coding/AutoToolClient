@@ -86,7 +86,7 @@ public class InvManager extends Module {
     private final StopWatch startDelayTimer = new StopWatch();
 
     @Override
-    public void tick(boolean toggled) {
+    public void onToggle(boolean toggled) {
         if (toggled) {
             this.clientOpen = mc.currentScreen instanceof GuiInventory;
             this.serverOpen = this.clientOpen;

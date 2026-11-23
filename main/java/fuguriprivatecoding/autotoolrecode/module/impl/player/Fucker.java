@@ -59,7 +59,7 @@ public class Fucker extends Module {
     private int delay;
 
     @Override
-    public void tick(boolean toggled) {
+    public void onToggle(boolean toggled) {
         if (!toggled) {
             reset();
         }

@@ -27,23 +27,14 @@ public class Fly extends Module {
 
     final FloatSetting speed = new FloatSetting("Speed", this, () -> mode.getMode().equalsIgnoreCase("Vanilla"), 0.1f, 1f, 0.6f, 0.1f) {};
 
-    final CheckBox cancelC0F = new CheckBox("CancelC0F", this, false);
-
-    List<Packet> packets = new CopyOnWriteArrayList<>();
-
     @Override
-    public void tick(boolean toggled) {
+    public void onToggle(boolean toggled) {
         if (!toggled) {
             reset();
         }
     }
 
     private void reset() {
-        if (!packets.isEmpty()) {
-            packets.forEach(PacketUtils::sendPacket);
-            packets.clear();
-        }
-
         if (mode.is("Vanilla")) {
             mc.thePlayer.capabilities.flySpeed = 0.05f;
             mc.thePlayer.capabilities.isFlying = false;
@@ -75,15 +66,6 @@ public class Fly extends Module {
 
                     e.setBoundingBox(abb);
                 }
-            }
-        }
-
-        if (event instanceof PacketEvent e && Utils.isWorldLoaded() && cancelC0F.isToggled()) {
-            Packet packet = e.getPacket();
-
-            if (packet instanceof C0FPacketConfirmTransaction) {
-                packets.add(packet);
-                e.cancel();
             }
         }
     }

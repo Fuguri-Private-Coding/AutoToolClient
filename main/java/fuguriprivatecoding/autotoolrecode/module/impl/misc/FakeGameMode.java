@@ -19,7 +19,7 @@ public class FakeGameMode extends Module {
     WorldSettings.GameType lastGameType;
 
     @Override
-    public void tick(boolean toggled) {
+    public void onToggle(boolean toggled) {
         if (toggled) {
             setGameMode(lastGameType);
             lastGameType = null;

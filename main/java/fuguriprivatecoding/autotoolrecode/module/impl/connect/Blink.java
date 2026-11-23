@@ -41,22 +41,20 @@ public class Blink extends Module {
 
     private final StopWatch timer = new StopWatch();
 
-    private int resetDelays;
+    private int resetDelayTime;
 
     @Override
-    public void tick(boolean toggled) {
-        if (!toggled) {
-            reset();
-        }
+    public void onToggle(boolean toggled) {
+        reset();
     }
 
     @Override
     public void onEvent(Event event) {
         if (mc.thePlayer == null || mc.theWorld == null || mc.isIntegratedServerRunning()) return;
-        if (event instanceof PacketEvent e && e.getDirection() == PacketDirection.OUTGOING && !e.isCanceled() && Utils.isWorldLoaded()) {
+        if (event instanceof PacketEvent e && e.getDirection() == PacketDirection.OUTGOING && !e.isCanceled() && Utils.nullCheck()) {
             Packet packet = e.getPacket();
 
-            if (timer.reachedMS(resetDelays) && pulseBlink.isToggled()) {
+            if (timer.reachedMS(resetDelayTime) && pulseBlink.isToggled()) {
                 reset();
                 return;
             }
@@ -94,7 +92,7 @@ public class Blink extends Module {
     private void reset() {
         buffer.forEach(PacketUtils::sendPacket);
         buffer.clear();
-        resetDelays = resetDelay.getRandomizedIntValue();
+        resetDelayTime = resetDelay.getRandomizedIntValue();
         positions.clear();
         timer.reset();
     }
