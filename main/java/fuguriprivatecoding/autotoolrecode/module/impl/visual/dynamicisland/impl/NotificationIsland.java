@@ -19,8 +19,8 @@ public class NotificationIsland extends IslandComponent {
         this.toggle = toggle;
     }
 
-    ResourceLocation checkLocation = Client.of("image/check.png");
-    ResourceLocation closeLocation = Client.of("image/close.png");
+    private final ResourceLocation checkLocation = Client.of("image/check.png");
+    private final ResourceLocation closeLocation = Client.of("image/close.png");
 
     public static IslandComponent create(IslandContext ctx) {
         if (!Modules.getInstance().getModule(Notifications.class).isToggled() || Notifications.notifications.isEmpty()) {

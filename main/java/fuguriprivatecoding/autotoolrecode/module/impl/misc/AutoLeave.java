@@ -29,12 +29,12 @@ public class AutoLeave extends Module {
         switch (mode.getMode()) {
             case "HotKey" -> {
                 if (event instanceof KeyEvent keyEvent && keyEvent.getKey() == key.getKey()) {
-                    ChatUtils.chatLog("/hub");
+                    ChatUtils.sendMessage("/hub");
                 }
             }
             case "Health" -> {
                 if (event instanceof TickEvent && mc.thePlayer.getHealth() <= health.getValue()) {
-                    ChatUtils.chatLog("/hub");
+                    ChatUtils.sendMessage("/hub");
                 }
             }
         }

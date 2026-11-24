@@ -6,7 +6,7 @@ import net.minecraft.network.play.client.C01PacketChatMessage;
 
 @UtilityClass
 public class ChatUtils {
-    public void chatLog(Object message) {
+    public void sendMessage(Object message) {
         PacketUtils.sendPacket(new C01PacketChatMessage(message.toString()));
     }
 }

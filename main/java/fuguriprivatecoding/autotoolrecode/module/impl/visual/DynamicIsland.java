@@ -114,7 +114,7 @@ public class DynamicIsland extends Module {
             pressed = Mouse.isButtonDown(0);
         }
 
-        IslandContext ctx = new IslandContext(boldFont, regularFont, whiteColor, mediaController, info, imageSize, textAlpha, media, mc.currentScreen);
+        IslandContext ctx = new IslandContext(boldFont, regularFont, whiteColor, mediaController, imageSize, textAlpha, media, mc.currentScreen);
 
         IslandComponent component = MediaIsland.create(ctx);
         if (component == null) component = NotificationIsland.create(ctx);

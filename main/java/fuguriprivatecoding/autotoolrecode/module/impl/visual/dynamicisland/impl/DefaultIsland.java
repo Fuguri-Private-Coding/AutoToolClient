@@ -6,6 +6,7 @@ import fuguriprivatecoding.autotoolrecode.module.impl.visual.dynamicisland.Islan
 import fuguriprivatecoding.autotoolrecode.utils.render.color.Colors;
 import fuguriprivatecoding.autotoolrecode.utils.render.shader.impl.TextureUtils;
 import net.minecraft.util.ResourceLocation;
+import smtc.TrackInfo;
 
 public class DefaultIsland extends IslandComponent {
 
@@ -15,8 +16,9 @@ public class DefaultIsland extends IslandComponent {
 
     @Override
     public String getKey(IslandContext ctx) {
+        TrackInfo trackInfo = ctx.mediaController().getCurrent();
         return "default:" + (ctx.mediaController().getSongLocation() != null
-                ? ctx.info().title() + ctx.info().artist() : "");
+                ? trackInfo.title() + trackInfo.artist() : "");
     }
 
     @Override

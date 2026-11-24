@@ -19,7 +19,7 @@ public class DescriptionIsland extends IslandComponent {
         }
 
         for (Module module : Modules.getInstance().getModulesByCategory(ClickScreen.selectedCategory)) {
-            if (module.isHovered() && !module.getDescription().equalsIgnoreCase("")) {
+            if (module.isHovered() && !module.getDescription().isEmpty()) {
                 return new DescriptionIsland(module.getDescription());
             }
         }

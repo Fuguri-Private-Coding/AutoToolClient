@@ -4,31 +4,30 @@ uniform sampler2D image;
 uniform sampler2D image2;
 uniform vec2 texel_size;
 uniform vec2 direction;
-uniform int radius;
-uniform float kernel[128];
+uniform int count;
+uniform float center;
+uniform float weights[64];
+uniform float offsets[64];
 uniform float brightness;
 
 void main(void) {
     vec2 uv = gl_TexCoord[0].st;
 
-    if (direction.x == 0.0) {
-        float alpha = texture2D(image2, uv).a;
-        if (alpha > 0.0) discard;
+    if (direction.x == 0.0 && texture2D(image2, uv).a > 0.0) discard;
+
+    vec2 stepv = texel_size * direction;
+
+    vec4 c = texture2D(image, uv);
+    vec4 sum = vec4(c.rgb * c.a, c.a) * center;
+
+    for (int i = 0; i < count; i++) {
+        vec2 o = stepv * offsets[i];
+        vec4 l = texture2D(image, uv - o);
+        vec4 r = texture2D(image, uv + o);
+        sum += (vec4(l.rgb * l.a, l.a) + vec4(r.rgb * r.a, r.a)) * weights[i];
     }
 
-    vec4 pixel_color = texture2D(image, uv);
-    pixel_color.rgb *= pixel_color.a;
-    pixel_color *= kernel[0];
+    if (sum.a <= 0.0) discard;
 
-    for (int f = 0; f <= radius; f++) {
-        vec2 offset = float(f) * texel_size * direction;
-        vec4 left = texture2D(image, uv - offset);
-        vec4 right = texture2D(image, uv + offset);
-
-        left.rgb *= left.a;
-        right.rgb *= right.a;
-        pixel_color += (left + right) * kernel[f];
-    }
-
-    gl_FragColor = vec4(pixel_color.rgb / pixel_color.a, pixel_color.a * brightness);
+    gl_FragColor = vec4(sum.rgb / sum.a, sum.a * brightness);
 }

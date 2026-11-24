@@ -35,16 +35,15 @@ public class AutoRegister extends Module {
 
     @Override
     public void onEvent(Event event) {
-        if (event instanceof ChatMessageEvent e && e.getType() == ChatMessageEvent.Type.IN_CHAT && !active) {
-            String message = e.getMessage().getUnformattedText();
-            if (handleMessage(message)) setMessage(message);
-        }
 
-        if (mc.thePlayer.ticksExisted < 20) return;
-
-        if (event instanceof TickEvent) {
-            if (active && timer.reachedMS((long) delayTicks.getValue() * 50L)) {
+        if (isActive()) {
+            if (event instanceof TickEvent && timer.reachedMS((long) delayTicks.getValue() * 50L)) {
                 handle(activeMessage);
+            }
+        } else {
+            if (event instanceof ChatMessageEvent e && e.getType() == ChatMessageEvent.Type.IN_CHAT) {
+                String message = e.getMessage().getUnformattedText();
+                if (handleMessage(message)) setMessage(message);
             }
         }
     }
@@ -68,16 +67,17 @@ public class AutoRegister extends Module {
             login(password);
         }
 
+        activeMessage = "";
         active = false;
     }
 
     private void register(String password) {
-        ChatUtils.chatLog("/register " + password + " " + password);
+        ChatUtils.sendMessage("/register " + password + " " + password);
         ClientUtils.chatLog("Successful register.");
     }
 
     private void login(String password) {
-        ChatUtils.chatLog("/login " + password);
+        ChatUtils.sendMessage("/login " + password);
         ClientUtils.chatLog("Successful login.");
     }
 
@@ -87,5 +87,9 @@ public class AutoRegister extends Module {
             .mapToObj(CHARS::charAt)
             .collect(StringBuilder::new, StringBuilder::append, StringBuilder::append)
             .toString();
+    }
+
+    private boolean isActive() {
+        return active && !activeMessage.isEmpty();
     }
 }

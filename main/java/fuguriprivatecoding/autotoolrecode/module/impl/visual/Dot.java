@@ -1,14 +1,15 @@
 package fuguriprivatecoding.autotoolrecode.module.impl.visual;
 
 import fuguriprivatecoding.autotoolrecode.event.Event;
-import fuguriprivatecoding.autotoolrecode.event.events.player.MotionEvent;
 import fuguriprivatecoding.autotoolrecode.event.events.render.Render3DEvent;
+import fuguriprivatecoding.autotoolrecode.event.events.world.TickEvent;
 import fuguriprivatecoding.autotoolrecode.module.Category;
 import fuguriprivatecoding.autotoolrecode.module.Module;
 import fuguriprivatecoding.autotoolrecode.module.ModuleInfo;
 import fuguriprivatecoding.autotoolrecode.setting.impl.CheckBox;
 import fuguriprivatecoding.autotoolrecode.setting.impl.ColorSetting;
 import fuguriprivatecoding.autotoolrecode.setting.impl.IntegerSetting;
+import fuguriprivatecoding.autotoolrecode.utils.client.ClientUtils;
 import fuguriprivatecoding.autotoolrecode.utils.render.RenderUtils;
 import fuguriprivatecoding.autotoolrecode.utils.render.shader.impl.BloomUtils;
 import fuguriprivatecoding.autotoolrecode.utils.rotation.CameraRot;
@@ -27,15 +28,14 @@ public class Dot extends Module {
     private final CheckBox glow = new CheckBox("Glow", this, true);
     private final ColorSetting glowColor = new ColorSetting("GlowColor", this, glow::isToggled);
 
-    Rot prev, rot;
+    Rot rot, prev;
 
     @Override
     public void onEvent(Event event) {
-        if (event instanceof MotionEvent e && e.getType() == MotionEvent.Type.POST) {
+        if (event instanceof TickEvent) {
             prev = rot;
             rot = mc.thePlayer.getRotations();
         }
-
         if (event instanceof Render3DEvent && CameraRot.INST.isUnlocked() && CameraRot.INST.isWillChange()) {
             RayTrace trace = RayCastUtils.rayCast(mc.thePlayer.getPositionEyes(mc.timer.renderPartialTicks), 4.5f, 4.5f, prev.plus(rot.minus(prev).multiplied(mc.timer.renderPartialTicks)), mc.timer.renderPartialTicks);
 
