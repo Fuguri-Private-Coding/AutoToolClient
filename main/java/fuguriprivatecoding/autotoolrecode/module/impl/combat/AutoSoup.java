@@ -1,8 +1,9 @@
 package fuguriprivatecoding.autotoolrecode.module.impl.combat;
 
 import fuguriprivatecoding.autotoolrecode.event.Event;
-import fuguriprivatecoding.autotoolrecode.event.events.player.BestClickTimingEvent;
+import fuguriprivatecoding.autotoolrecode.event.events.player.DropItemEvent;
 import fuguriprivatecoding.autotoolrecode.event.events.player.LegitClickTimingEvent;
+import fuguriprivatecoding.autotoolrecode.event.events.player.SwitchSlotEvent;
 import fuguriprivatecoding.autotoolrecode.event.events.world.TickEvent;
 import fuguriprivatecoding.autotoolrecode.module.Category;
 import fuguriprivatecoding.autotoolrecode.module.Module;
@@ -30,19 +31,36 @@ public class AutoSoup extends Module {
     private final StopWatch refillTimer = new StopWatch();
     private final StopWatch useTimer = new StopWatch();
     private final StopWatch dropTimer = new StopWatch();
+    private final StopWatch switchBackTimer = new StopWatch();
 
     private int soupUseTime = 0;
     private int soupDropTime = 0;
     private int refillTime = 0;
+    private int switchBackTime = 0;
 
     private boolean eatingSoup = false;
     private boolean usedSoup = false;
+    private boolean needSwitchBack = false;
 
     @Override
     public void onEvent(Event event) {
         if (mc.currentScreen == null) {
-            if (event instanceof LegitClickTimingEvent) {
-                if (!eatingSoup) {
+            if (event instanceof DropItemEvent) {
+                if (eatingSoup && usedSoup && !needSwitchBack) {
+                    if (dropTimer.reachedMS(soupDropTime * 50L)) {
+                        mc.thePlayer.dropOneItem(mc.gameSettings.keyBindSprint.isKeyDown());
+
+                        eatingSoup = false;
+                        usedSoup = false;
+                        needSwitchBack = true;
+                        switchBackTime = useDelay.getRandomizedIntValue();
+                        switchBackTimer.reset();
+                    }
+                }
+            }
+
+            if (event instanceof SwitchSlotEvent) {
+                if (!eatingSoup && !needSwitchBack) {
                     int soupSlot = getSoupSlot();
 
                     if (soupSlot != -1 && mc.thePlayer.getHealth() < health.getRandomizedIntValue()) {
@@ -59,21 +77,20 @@ public class AutoSoup extends Module {
                     }
                 }
 
-                if (eatingSoup && !usedSoup) {
-                    if (useTimer.reachedMS(soupUseTime * 50L)) {
-                        mc.playerController.sendUseItem(mc.thePlayer, mc.theWorld, mc.thePlayer.getHeldItem());
-                        usedSoup = true;
-                        dropTimer.reset();
+                if (needSwitchBack && !eatingSoup && !usedSoup) {
+                    if (switchBackTimer.reachedMS(switchBackTime * 50L)) {
+                        mc.thePlayer.inventory.currentItem = mc.thePlayer.inventory.fakeCurrentItem;
+                        needSwitchBack = false;
                     }
                 }
+            }
 
-                if (eatingSoup && usedSoup) {
-                    if (dropTimer.reachedMS(soupDropTime * 50L)) {
-                        mc.thePlayer.dropOneItem(false);
-                        mc.thePlayer.inventory.currentItem = mc.thePlayer.inventory.fakeCurrentItem;
-
-                        eatingSoup = false;
-                        usedSoup = false;
+            if (event instanceof LegitClickTimingEvent) {
+                if (eatingSoup && !usedSoup && !needSwitchBack) {
+                    if (useTimer.reachedMS(soupUseTime * 50L)) {
+                        mc.rightClickMouse();
+                        usedSoup = true;
+                        dropTimer.reset();
                     }
                 }
 

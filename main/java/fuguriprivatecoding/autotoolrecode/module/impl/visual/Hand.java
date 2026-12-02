@@ -29,7 +29,7 @@ public class Hand extends Module {
     BooleanSupplier itemPosSupplier = () -> effect.get("ItemPos");
 
     Mode mode = new Mode("Mode", this, animationsSupplier)
-        .addModes("1.7", "Swong", "Scale", "Exhibition", "Exhibition2", "Slide")
+        .addModes("1.7", "Swong", "Scale", "Exhibition", "Exhibition2", "Slide", "Huesos")
         .setMode("1.7");
 
     FloatSetting blockScale = new FloatSetting("BlockScale", this, animationsSupplier, -1, 1f, 0.1f, 0.01f);
@@ -76,6 +76,17 @@ public class Hand extends Module {
                     GlStateManager.rotate(convertedProgress * 30.0F / 2.0F, -convertedProgress, -0.0F, 9.0F);
                     GlStateManager.rotate(convertedProgress * 40.0F, 1.0F, -convertedProgress / 2.0F, -0.0F);
                     GlStateManager.translate(0.0F, 0.2F, 0.0F);
+                    itemRenderer.doBlockTransformations();
+                }
+
+                case "Huesos" -> {
+                    itemRenderer.transformFirstPersonItem(equipProgress / 3.0F, 0.0F);
+                    GlStateManager.translate(0.0, 0.3, 0.0);
+                    float f10 = MathHelper.sin(MathHelper.sqrt_float(swingProgress) * 3.1415927F);
+                    GlStateManager.rotate(-f10 * 36.0F, 2.09F, 0.0F, 0.0F);
+                    GlStateManager.rotate(-f10 * 25.0F, 2.09F, 0.0F, 15.0F);
+                    GlStateManager.rotate(-f10 * 16.0F, 12.09F, 3.0F, 0.0F);
+                    GlStateManager.rotate(5.0F, 0.0F, -2.0F, 12.0F);
                     itemRenderer.doBlockTransformations();
                 }
 

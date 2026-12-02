@@ -1117,6 +1117,7 @@ public class EntityRenderer implements IResourceManagerReloadListener {
                     Render2DEvent render2DEvent = Render2DEvent.getInstance();
 
                     render2DEvent.setScaledResolution(scaledresolution);
+                    render2DEvent.setCurrentScreen(this.mc.currentScreen);
                     render2DEvent.setMouseX(k1);
                     render2DEvent.setMouseY(l1);
                     render2DEvent.call();

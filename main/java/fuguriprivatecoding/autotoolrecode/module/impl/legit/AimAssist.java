@@ -1,7 +1,7 @@
 package fuguriprivatecoding.autotoolrecode.module.impl.legit;
 
 import fuguriprivatecoding.autotoolrecode.event.Event;
-import fuguriprivatecoding.autotoolrecode.event.events.player.MotionEvent;
+import fuguriprivatecoding.autotoolrecode.event.events.world.TickEvent;
 import fuguriprivatecoding.autotoolrecode.module.Category;
 import fuguriprivatecoding.autotoolrecode.module.Module;
 import fuguriprivatecoding.autotoolrecode.module.ModuleInfo;
@@ -57,7 +57,7 @@ public class AimAssist extends Module {
 
     @Override
     public void onEvent(Event event) {
-        if (event instanceof MotionEvent e && e.getType() == MotionEvent.Type.POST) {
+        if (event instanceof TickEvent) {
             List<EntityLivingBase> entityList = TargetFinder.findTarget(distance.getValue(), targets.get("Players"), targets.get("Mobs"), targets.get("Animals"), targets.get("Villagers"));
 
             if (entityList != null) {

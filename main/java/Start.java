@@ -1,6 +1,6 @@
-import java.util.Arrays;
-
 import net.minecraft.client.main.Main;
+
+import java.util.Arrays;
 
 public class Start {
     public static void main(String[] args) {
@@ -19,3 +19,4 @@ public class Start {
         return result;
     }
 }
+

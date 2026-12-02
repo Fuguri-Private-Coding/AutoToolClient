@@ -34,12 +34,14 @@ public class Clicks implements Imports, EventListener {
     int start;
     int end;
 
+    boolean canceled = false;
+
     @Override
     public void onEvent(Event event) {
         EntityLivingBase target = TargetStorage.getTargetOrSelectedEntity();
 
         if (event instanceof LegitClickTimingEvent) {
-            boolean clicking = needClick(target);
+            boolean clicking = needClick(target, canceled);
 
             int iters = clicks;
             clicks = 0;
@@ -51,9 +53,12 @@ public class Clicks implements Imports, EventListener {
             }
         }
 
-        if (event instanceof TickEvent && target != null && target.hurtTime == 10 && target.isEntityAlive()) {
-            start = clickSettings.startHurtTime.getRandomizedIntValue();
-            end = clickSettings.endHurtTime.getRandomizedIntValue();
+        if (event instanceof TickEvent e) {
+            if (target != null && target.hurtTime == 10 && target.isEntityAlive()) {
+                start = clickSettings.startHurtTime.getRandomizedIntValue();
+                end = clickSettings.endHurtTime.getRandomizedIntValue();
+            }
+            canceled = e.isCanceled();
         }
 
         if (event instanceof ClickEvent e && e.getButton() == ClickEvent.Button.LEFT) {
@@ -68,9 +73,10 @@ public class Clicks implements Imports, EventListener {
         return Utils.nullCheck();
     }
 
-    public boolean needClick(EntityLivingBase target) {
+    public boolean needClick(EntityLivingBase target, boolean tickCanceled) {
         if (mc.rayTrace.typeOfHit == RayTrace.RayType.BLOCK) return false;
         if (target != null && BackTrack.needCancel(target)) return false;
+        if (tickCanceled) return false;
 
         if (TimerRange.isWorking())
             return false;
@@ -87,6 +93,7 @@ public class Clicks implements Imports, EventListener {
     }
 
     public void addClick() {
+        if (canceled) return;
         clicks++;
     }
 

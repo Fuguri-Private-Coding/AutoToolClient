@@ -2,6 +2,7 @@ package fuguriprivatecoding.autotoolrecode.module.impl.visual;
 
 import fuguriprivatecoding.autotoolrecode.event.Event;
 import fuguriprivatecoding.autotoolrecode.event.events.render.Render2DEvent;
+import fuguriprivatecoding.autotoolrecode.gui.clickgui.ClickScreen;
 import fuguriprivatecoding.autotoolrecode.module.Category;
 import fuguriprivatecoding.autotoolrecode.module.Module;
 import fuguriprivatecoding.autotoolrecode.module.ModuleInfo;
@@ -85,8 +86,10 @@ public class ArrayList extends Module {
             float xOffset = this.xPos.getValue() + hSpacing;
             float yOffset = this.yPos.getValue();
             for (Module module : moduleList.reversed()) {
-                EasingAnimation anim = module.getArrayListAnim();
-                anim.update(animSpeed.getValue(), Easing.OUT_BACK);
+                EasingAnimation anim = module.getToggleAnimation();
+                if (!(render2DEvent.getCurrentScreen() instanceof ClickScreen)) {
+                    anim.update(animSpeed.getValue(), Easing.OUT_BACK);
+                }
 
                 float slideValue = anim.getValue();
                 float height = font.height(module.getName(), size);

@@ -1507,6 +1507,10 @@ public class Minecraft implements IThreadListener, IPlayerUsage {
                 }
             }
 
+            if (!this.thePlayer.isSpectator()) {
+                SwitchSlotEvent.getInstance().call();
+            }
+
             boolean flag = this.gameSettings.chatVisibility != EntityPlayer.EnumChatVisibility.HIDDEN;
 
             while (this.gameSettings.keyBindInventory.isPressed()) {
@@ -1516,6 +1520,10 @@ public class Minecraft implements IThreadListener, IPlayerUsage {
                     this.getNetHandler().addToSendQueue(new C16PacketClientStatus(C16PacketClientStatus.EnumState.OPEN_INVENTORY_ACHIEVEMENT));
                     this.displayGuiScreen(new GuiInventory(this.thePlayer));
                 }
+            }
+
+            if (!this.thePlayer.isSpectator()) {
+                DropItemEvent.getInstance().call();
             }
 
             while (this.gameSettings.keyBindDrop.isPressed()) {

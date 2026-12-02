@@ -160,7 +160,7 @@ public class Modules {
         List<Module> moduleList = new java.util.ArrayList<>();
 
         for (Module module : modules) {
-            if (module.isHide() || (!module.isToggled() && !module.getArrayListAnim().isAnimating()))
+            if (module.isHide() || (!module.isToggled() && !module.getToggleAnimation().isAnimating()))
                 continue;
 
             moduleList.add(module);

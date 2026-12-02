@@ -34,7 +34,6 @@ public class Module implements Imports, SettingAble, EventListener, KeyListener 
 
 	@Setter boolean isHovered;
 
-	final EasingAnimation arrayListAnim = new EasingAnimation(0);
 	final EasingAnimation toggleAnimation = new EasingAnimation();
     final EasingAnimation descAnim = new EasingAnimation();
 
@@ -63,7 +62,6 @@ public class Module implements Imports, SettingAble, EventListener, KeyListener 
 
         onToggle(toggled);
 
-        arrayListAnim.setEnd(toggled);
         toggleAnimation.setEnd(toggled);
         addNotification();
     }

@@ -97,6 +97,7 @@ public class Client implements Imports {
         PositionResolverComponent.getInstance().init();
         KeyCaller.getInstance().init();
         Modules.getInstance().init();
+        Clicks.getInstance().init();
 
 		Configs.init();
         KeyBinds.loadBinds();
@@ -104,7 +105,6 @@ public class Client implements Imports {
         NameGenerator.init("names.txt");
 
         Commands.init();
-		Clicks.getInstance().init();
         Player.getInstance().init();
 
 		ViaMCP.create();
